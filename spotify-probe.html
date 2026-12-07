@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotify Probe — uji jalur tanpa kunci</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0b10;color:#e8e8ee;margin:0;padding:20px;line-height:1.55}h1{font-size:19px}pre{white-space:pre-wrap;word-break:break-word;background:#15151d;border:1px solid #2a2a38;border-radius:10px;padding:14px;font-size:13.5px}.ok{color:#4ade80}.bad{color:#f87171}</style></head>
+<body><h1>Spotify Probe — jalur katalog tanpa kunci</h1>
+<p>Halaman ini ngetes dari browser yang membukanya: (1) minta token anonim ke Spotify, (2) cari lagu pake token itu. Hasilnya tampil di bawah — tunggu sampe semua baris selesai.</p>
+<pre id="out">menjalankan probe…</pre>
+<script>
+(async()=>{const out=document.getElementById('out');const lines=[];const log=s=>{lines.push(s);out.textContent=lines.join('\n');};
+log('mulai: '+new Date().toLocaleString());
+let tok=null;
+try{const r=await fetch('https://open.spotify.com/get_access_token?reason=transport&productType=web_player');const t=await r.text();log('1) token endpoint status='+r.status);log('   body[0:220]='+t.slice(0,220));try{const j=JSON.parse(t);tok=j.accessToken;log('   tokenObtained='+!!tok+' isAnonymous='+j.isAnonymous);}catch(e){log('   body bukan JSON');}}catch(e){log('1) ERROR '+e.name+': '+e.message+'  <- ini bukti CORS/jaringan ke-block');}
+if(tok){try{const r=await fetch('https://api.spotify.com/v1/search?q=Perfect%20Ed%20Sheeran&type=track&limit=5',{headers:{Authorization:'Bearer '+tok}});const t=await r.text();log('2) search status='+r.status);try{const j=JSON.parse(t);(j.tracks?j.tracks.items:[]).slice(0,5).forEach((x,i)=>log('   lagu '+(i+1)+': '+x.name+' — '+x.artists.map(a=>a.name).join(', ')+' — '+Math.round(x.duration_ms/1000)+' dtk'));}catch(e){log('   body[0:220]='+t.slice(0,220));}}catch(e){log('2) ERROR '+e.name+': '+e.message);}}
+else log('2) dilewati — token nggak didapat');
+try{const r=await fetch('https://api.spotify.com/v1/search?q=Perfect&type=track&limit=1');log('3) api tanpa token status='+r.status+' (401 = host API tercapai, cuma butuh token)');}catch(e){log('3) ERROR '+e.name+': '+e.message);}
+log('SELESAI');})();
+</script></body></html>
